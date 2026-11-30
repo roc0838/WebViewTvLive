@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>stream player</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}
+video{display:block;width:100%;height:100%;background:#000;object-fit:contain}
+#msg{position:absolute;left:0;right:0;top:42%;color:#e5e7eb;font:16px sans-serif;text-align:center;display:none;padding:0 24px}
+</style>
+</head>
+<body>
+<video id="v" autoplay playsinline></video>
+<div id="msg"></div>
+<script>
+(function () {
+  var params = {};
+  var raw = location.hash.substring(1);
+  raw.split('&').forEach(function (pair) {
+    var i = pair.indexOf('=');
+    if (i < 0) return;
+    var value = pair.slice(i + 1).replace(/\+/g, ' ');
+    try { value = decodeURIComponent(value); } catch (e) { }
+    params[pair.slice(0, i)] = value;
+  });
+  var video = document.getElementById('v');
+  var msg = document.getElementById('msg');
+  if (!params.u) {
+    msg.textContent = '未指定流地址';
+    msg.style.display = 'block';
+    return;
+  }
+  video.src = params.u;
+  video.addEventListener('error', function () {
+    msg.textContent = '该源加载失败，可在频道设置里换源，或在手机端重新上传列表';
+    msg.style.display = 'block';
+  });
+  video.addEventListener('playing', function () { msg.style.display = 'none'; });
+  var p = video.play();
+  if (p && p.catch) { p.catch(function () { }); }
+})();
+</script>
+</body>
+</html>

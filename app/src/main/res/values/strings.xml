@@ -4,6 +4,10 @@
 	<string name="toast_reload_channel">为您重新加载频道</string>
 	<string name="unknown">未知</string>
 	<string name="channel_list">频道列表</string>
+	<string name="qr_config">扫码配置直播源</string>
+	<string name="qr_dialog_title">手机扫码配置直播源</string>
+	<string name="qr_hint">手机与电视连同一 Wi-Fi，扫码后可粘贴订阅地址或上传 m3u 文件</string>
+	<string name="qr_waiting">服务启动中，请稍后重试</string>
 	<string name="max_loading_time">最长加载时间</string>
 	<string name="refresh_channel_list">刷新频道列表</string>
 	<string name="tbs_debug">Tbs 调试界面</string>

@@ -1,7 +1,10 @@
 package com.vasthread.webviewtv.widget
 
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.util.AttributeSet
 import android.view.KeyEvent
 import android.view.LayoutInflater
@@ -9,13 +12,17 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
 import com.vasthread.webviewtv.R
 import com.vasthread.webviewtv.activity.TbsDebugActivity
 import com.vasthread.webviewtv.misc.adjustValue
 import com.vasthread.webviewtv.playlist.PlaylistManager
+import com.vasthread.webviewtv.server.ConfigHttpServer
 import com.vasthread.webviewtv.settings.SettingItem
 import com.vasthread.webviewtv.settings.SettingsManager
 
@@ -26,6 +33,10 @@ class AppSettingsView @JvmOverloads constructor(
     private val rvSettings: RecyclerView
 
     private val settings = arrayOf(
+        SettingItem(
+            R.string.qr_config,
+            onClick = { showQrDialog() }
+        ),
         SettingItem(
             R.string.channel_list,
             SettingsManager.getPlaylistNames(),
@@ -73,6 +84,55 @@ class AppSettingsView @JvmOverloads constructor(
         if (visibility == VISIBLE) {
             post { rvSettings.getChildAt(0)?.requestFocus() }
         }
+    }
+
+    private fun showQrDialog() {
+        val density = resources.displayMetrics.density
+        val size = (300 * density).toInt()
+        val padding = (20 * density).toInt()
+        val url = ConfigHttpServer.address.ifBlank { context.getString(R.string.qr_waiting) }
+
+        val bitmap = runCatching {
+            val matrix = QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, size, size)
+            val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            for (x in 0 until size) {
+                for (y in 0 until size) {
+                    bmp.setPixel(x, y, if (matrix.get(x, y)) Color.BLACK else Color.WHITE)
+                }
+            }
+            bmp
+        }.getOrNull()
+
+        val layout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER_HORIZONTAL
+            setPadding(padding, padding, padding, padding)
+        }
+        if (bitmap != null) {
+            layout.addView(ImageView(context).apply {
+                setImageBitmap(bitmap)
+                layoutParams = LinearLayout.LayoutParams(size, size)
+            })
+        }
+        layout.addView(TextView(context).apply {
+            text = url
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, (10 * density).toInt(), 0, 0)
+        })
+        layout.addView(TextView(context).apply {
+            text = context.getString(R.string.qr_hint)
+            setTextColor(Color.LTGRAY)
+            textSize = 12f
+            gravity = android.view.Gravity.CENTER
+        })
+
+        AlertDialog.Builder(context)
+            .setTitle(R.string.qr_dialog_title)
+            .setView(layout)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     private inner class SettingsAdapter : RecyclerView.Adapter<ViewHolder>() {

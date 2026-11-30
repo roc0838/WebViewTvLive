@@ -40,6 +40,9 @@ class ChannelSettingsView @JvmOverloads constructor(
     var onAspectRatioSelected: ((Boolean) -> Unit)? = null
     var onGetVideoSize: (() -> Point)? = null
 
+    private var currentSourceIndex = 0
+    private var currentSourceSize = 1
+
     private val sdf = SimpleDateFormat("HH:mm:ss", Locale.CHINA)
     private var lastTrafficBytes = 0L
     private var lastTrafficBytesUpdateTime = 0L
@@ -61,7 +64,11 @@ class ChannelSettingsView @JvmOverloads constructor(
         tvCurrentNetworkSpeed = findViewById(R.id.tvCurrentNetworkSpeed)
 
         btnSource1?.setOnClickListener { onChannelSourceSelected?.invoke(0) }
-        btnSource2?.setOnClickListener { onChannelSourceSelected?.invoke(1) }
+        btnSource2?.setOnClickListener {
+            if (currentSourceSize > 1) {
+                onChannelSourceSelected?.invoke((currentSourceIndex + 1) % currentSourceSize)
+            }
+        }
         rbAspectRatio_16_9.setOnClickListener { onAspectRatioSelected?.invoke(true) }
         rbAspectRatio_4_3.setOnClickListener { onAspectRatioSelected?.invoke(false) }
 
@@ -106,8 +113,10 @@ class ChannelSettingsView @JvmOverloads constructor(
     }
 
     fun setSelectedChannelSource(sourceIndex: Int, sourceSize: Int) {
+        currentSourceIndex = sourceIndex
+        currentSourceSize = sourceSize
         btnSource1.isSelected = sourceIndex == 0
-        btnSource2.isSelected = sourceIndex == 1
+        btnSource2.isSelected = sourceIndex > 0
         btnSource2.isVisible = sourceSize >= 2
         tvSource.isVisible = sourceSize >= 2
         llSource.isVisible = sourceSize >= 2

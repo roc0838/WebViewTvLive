@@ -31,6 +31,7 @@ import com.tencent.smtt.sdk.WebView
 import com.tencent.smtt.sdk.WebViewClient
 import com.vasthread.webviewtv.adapter.WebpageAdapterManager
 import com.vasthread.webviewtv.misc.isMainThread
+import com.vasthread.webviewtv.playlist.StreamPage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -256,7 +257,9 @@ class WebpageAdapterWebView @JvmOverloads constructor(
                 settings.apply {
                     loadsImagesAutomatically = false
                     blockNetworkImage = true
-                    userAgentString = WebpageAdapterManager.get(url).userAgent()
+                    val streamUa = if (StreamPage.isStreamPage(url)) StreamPage.userAgent(url) else ""
+                    userAgentString = streamUa.takeIf { it.isNotBlank() }
+                        ?: WebpageAdapterManager.get(url).userAgent()
                 }
                 chromeClient.apply {
                     videoRatio = RATIO_16_9

@@ -32,6 +32,7 @@ object SettingsManager {
 
     fun setSelectedPlaylistPosition(position: Int) {
         val builtInPlaylists = PlaylistManager.getBuiltInPlaylists()
+        if (position !in builtInPlaylists.indices) return
         PlaylistManager.setPlaylistUrl(builtInPlaylists[position].second)
     }
 

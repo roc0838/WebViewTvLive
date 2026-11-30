@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>直播源配置</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#f5f6f8;color:#1f2329;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.wrap{max-width:680px;margin:0 auto}
+h1{font-size:20px;margin:0 0 6px}
+.sub{color:#6b7280;font-size:13px;margin-bottom:18px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:18px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 12px}
+label{display:block;font-size:13px;color:#4b5563;margin-bottom:6px}
+input[type=text],textarea{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:10px;font:14px/1.5 monospace;background:#fafafa}
+textarea{min-height:120px;resize:vertical}
+button{border:0;border-radius:8px;padding:10px 18px;font-size:14px;cursor:pointer;background:#2563eb;color:#fff;margin-top:10px;margin-right:8px}
+button.sec{background:#e5e7eb;color:#374151}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+code{background:#f3f4f6;padding:2px 6px;border-radius:4px;font-size:13px;word-break:break-all}
+#msg{margin-top:14px;padding:10px 12px;border-radius:8px;display:none;font-size:14px}
+#msg.ok{display:block;background:#ecfdf5;color:#047857}
+#msg.err{display:block;background:#fef2f2;color:#b91c1c}
+.meta{font-size:13px;color:#4b5563}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>直播源配置</h1>
+<div class="sub">此页面由电视上的 App 提供，仅在同一局域网内可访问。</div>
+
+<div class="card">
+<h2>当前状态</h2>
+<div class="meta">订阅地址：<code id="curUrl">__URL__</code></div>
+<div class="meta" style="margin-top:6px">频道数：<span id="curCount">__COUNT__</span></div>
+<div class="meta" style="margin-top:6px">本机托管：<code>__ADDRESS__playlist.m3u</code></div>
+</div>
+
+<div class="card">
+<h2>方式一：外部订阅地址</h2>
+<label for="url">支持 m3u / m3u8 / 频道 JSON，App 每 24 小时自动更新</label>
+<input id="url" type="text" placeholder="https://example.com/list.m3u">
+<div class="row">
+<button onclick="saveUrl()">保存并拉取</button>
+<button class="sec" onclick="clearUrl()">清除订阅</button>
+</div>
+</div>
+
+<div class="card">
+<h2>方式二：上传或粘贴列表</h2>
+<label for="file">选择 .m3u / .m3u8 / .txt / .json 文件</label>
+<input id="file" type="file" accept=".m3u,.m3u8,.txt,.json,text/plain" onchange="readFile(event)">
+<label for="text" style="margin-top:12px">或直接粘贴列表内容</label>
+<textarea id="text" placeholder="#EXTM3U"></textarea>
+<div class="row">
+<button onclick="uploadText()">导入到电视</button>
+<button class="sec" onclick="document.getElementById('text').value=''">清空</button>
+</div>
+</div>
+
+<div id="msg"></div>
+</div>
+<script>
+function show(text, ok) {
+  var m = document.getElementById('msg');
+  m.textContent = text;
+  m.className = ok ? 'ok' : 'err';
+}
+function post(path, data) {
+  return fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+    body: data
+  }).then(function (r) {
+    return r.text().then(function (t) {
+      try { return JSON.parse(t); } catch (e) { return { ok: r.ok, msg: t }; }
+    });
+  });
+}
+function saveUrl() {
+  var u = document.getElementById('url').value.trim();
+  if (!u) { show('请填写订阅地址', false); return; }
+  post('/api/subscription', 'url=' + encodeURIComponent(u))
+    .then(function (r) { show(r.msg || '已保存', r.ok !== false); refresh(); });
+}
+function clearUrl() {
+  post('/api/subscription', 'url=')
+    .then(function (r) { show('已清除订阅地址，本地上传的列表仍然有效', true); refresh(); });
+}
+function uploadText() {
+  var t = document.getElementById('text').value;
+  if (!t.trim()) { show('内容为空', false); return; }
+  post('/api/upload', 'content=' + encodeURIComponent(t))
+    .then(function (r) { show(r.msg || '已导入', r.ok !== false); refresh(); });
+}
+function readFile(e) {
+  var f = e.target.files && e.target.files[0];
+  if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    document.getElementById('text').value = reader.result;
+    show('已读取 ' + f.name + '，点「导入到电视」生效', true);
+  };
+  reader.readAsText(f, 'UTF-8');
+}
+function refresh() {
+  fetch('/api/status').then(function (r) { return r.json(); }).then(function (s) {
+    document.getElementById('curUrl').textContent = s.url || '（未设置）';
+    document.getElementById('curCount').textContent = s.count;
+    if (s.url) { document.getElementById('url').value = s.url; }
+  }).catch(function () { });
+}
+refresh();
+</script>
+</body>
+</html>

@@ -9,6 +9,7 @@ import com.tencent.smtt.sdk.QbSdk
 import com.tencent.smtt.sdk.QbSdk.PreInitCallback
 import com.vasthread.webviewtv.misc.setApplication
 import com.vasthread.webviewtv.settings.SettingsManager
+import com.vasthread.webviewtv.server.ConfigHttpServer
 import me.jessyan.autosize.AutoSizeConfig
 
 class LiveApplication : Application() {
@@ -23,6 +24,7 @@ class LiveApplication : Application() {
         initAutoSize()
         initCrashReport()
         initX5()
+        ConfigHttpServer.start(this)
     }
 
     private fun initAutoSize() {

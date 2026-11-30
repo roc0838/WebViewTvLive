@@ -7,6 +7,7 @@ object WebpageAdapterManager {
     private const val TAG = "WebpageAdapterManager"
 
     private val supportedWebpageAdapters = listOf(
+        StreamWebpageAdapter(),
         TbsDebugWebpageAdapter(),
         ChromeUrlWebpageAdapter(),
         MgtvWebpageAdapter(),
